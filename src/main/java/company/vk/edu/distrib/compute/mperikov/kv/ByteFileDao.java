@@ -5,6 +5,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.NoSuchElementException;
 
 import company.vk.edu.distrib.compute.Dao;
@@ -32,7 +33,14 @@ final class ByteFileDao implements Dao<byte[]> {
     @Override
     public void upsert(String key, byte[] value) throws IllegalArgumentException, IOException {
         checkKey(key);
-        Files.write(file(key), value);
+        Path target = file(key);
+        Path temporary = Files.createTempFile(root, ".put-", ".tmp");
+        try {
+            Files.write(temporary, value);
+            Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE);
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
     }
 
     @Override
